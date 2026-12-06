@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DocLock — Scan, sign, and lock your documents</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          colors: {
+            ink: '#0F172A',
+            muted: '#64748B',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      color: #0F172A;
+      background-color: #F8FAFC;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      overflow-x: hidden;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 20px 50px -15px rgba(15, 23, 42, 0.06), 0 4px 16px -4px rgba(15, 23, 42, 0.03);
+    }
+    .glass-nav {
+      background: rgba(255, 255, 255, 0.76);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      box-shadow: 0 8px 30px rgba(15, 23, 42, 0.04);
+    }
+    .glass-pill {
+      background: rgba(255, 255, 255, 0.62);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(226, 232, 240, 0.85);
+    }
+    .orb-1 {
+      background: radial-gradient(circle, rgba(186, 230, 253, 0.65) 0%, rgba(186, 230, 253, 0) 70%);
+    }
+    .orb-2 {
+      background: radial-gradient(circle, rgba(221, 214, 254, 0.55) 0%, rgba(221, 214, 254, 0) 70%);
+    }
+    .orb-3 {
+      background: radial-gradient(circle, rgba(204, 251, 241, 0.5) 0%, rgba(204, 251, 241, 0) 70%);
+    }
+    .toggle-track {
+      transition: background-color 200ms ease;
+    }
+    .toggle-thumb {
+      transition: transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .scan-corner {
+      transition: all 350ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  </style>
+</head>
+<body class="relative min-h-screen selection:bg-ink selection:text-white">
+
+  <!-- Ambient Pastel Orbs -->
+  <div class="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+    <div class="orb-1 absolute -top-32 left-1/4 w-[620px] h-[620px] rounded-full blur-2xl"></div>
+    <div class="orb-2 absolute top-72 -right-24 w-[560px] h-[560px] rounded-full blur-2xl"></div>
+    <div class="orb-3 absolute bottom-12 left-10 w-[520px] h-[520px] rounded-full blur-2xl"></div>
+  </div>
+
+  <!-- 1. PRODUCT IDENTITY & NAVBAR -->
+  <header class="sticky top-4 z-40 px-4 sm:px-6">
+    <nav class="glass-nav max-w-5xl mx-auto h-14 px-5 rounded-2xl flex items-center justify-between">
+      <a href="#" class="flex items-center gap-2.5 group">
+        <div class="w-8 h-8 rounded-xl bg-ink text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <rect x="9" y="10" width="6" height="5" rx="1"/>
+          </svg>
+        </div>
+        <span class="font-semibold text-[15px] tracking-tight text-ink">DocLock</span>
+      </a>
+
+      <div class="hidden md:flex items-center gap-7 text-sm font-medium text-muted">
+        <a href="#features" class="hover:text-ink transition-colors">Features</a>
+        <a href="#vault" class="hover:text-ink transition-colors">Vault</a>
+        <a href="#privacy" class="hover:text-ink transition-colors">Privacy</a>
+        <a href="#pricing" class="hover:text-ink transition-colors">Pricing</a>
+        <a href="#faq" class="hover:text-ink transition-colors">FAQ</a>
+      </div>
+
+      <button onclick="openDownloadModal('Get the app')" class="px-4 py-2 rounded-xl bg-ink text-white text-xs sm:text-sm font-medium hover:bg-slate-800 transition-all shadow-sm">
+        Get the app
+      </button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- 2. HERO SECTION & INTERACTIVE GLASSMORPHIC MOBILE PREVIEW -->
+    <section class="pt-14 pb-20 sm:pt-20 sm:pb-24 px-4 sm:px-6">
+      <div class="max-w-5xl mx-auto">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
+
+          <!-- Left: Hero Copy & Store CTAs -->
+          <div class="lg:col-span-7 text-center lg:text-left space-y-6">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-pill text-xs font-medium text-muted">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              Scanner · PDF tools · Encrypted vault
+            </div>
+
+            <h1 class="text-4xl sm:text-5xl lg:text-[54px] font-bold tracking-tight text-ink leading-[1.08]">
+              Scan, sign, and lock your documents.
+            </h1>
+
+            <p class="text-base sm:text-lg text-muted max-w-xl mx-auto lg:mx-0 leading-relaxed">
+              A full PDF toolkit that runs entirely on your phone. No account, no cloud, no uploads. Your papers stay yours.
+            </p>
+
+            <div class="pt-1 flex flex-wrap items-center justify-center lg:justify-start gap-3">
+              <button onclick="openDownloadModal('Get it on Google Play')" class="inline-flex items-center gap-2.5 px-5 py-3 rounded-xl bg-ink text-white text-sm font-medium hover:bg-slate-800 transition-all shadow-md shadow-slate-900/10">
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M3.609 1.814L13.792 12 3.61 22.186a.996.996 0 0 1-.61-.92V2.734a1 1 0 0 1 .609-.92zm10.89 10.893l2.302 2.302-10.937 6.333 8.635-8.635zm3.199-3.198l2.807 1.626a1 1 0 0 1 0 1.73l-2.808 1.626L15.206 12l2.492-2.491zM5.864 2.658L16.802 8.99l-2.303 2.303-8.635-8.635z"/>
+                </svg>
+                Get it on Google Play
+              </button>
+
+              <button onclick="openDownloadModal('Download on the App Store')" class="inline-flex items-center gap-2.5 px-5 py-3 rounded-xl glass-card text-ink text-sm font-medium hover:bg-white/95 transition-all">
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.32c.67-.81 1.12-1.94 1-3.07-.96.04-2.13.64-2.82 1.45-.61.7-.14 1.85-1.02 2.96 1.07.08 2.17-.53 2.84-1.34z"/>
+                </svg>
+                Download on the App Store
+              </button>
+            </div>
+
+            <p class="text-xs font-medium text-muted">
+              Free to download · Premium free for 30 days · No sign-up
+            </p>
+          </div>
+
+          <!-- Right: Interactive Glassmorphic Mobile Phone Mockup -->
+          <div class="lg:col-span-5 flex justify-center">
+            <div class="w-full max-w-[360px] glass-card rounded-[34px] p-4 shadow-xl">
+              <!-- Phone Top Bar -->
+              <div class="flex items-center justify-between px-2 pb-3">
+                <div class="flex items-center gap-1.5">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                  <span class="text-[11px] font-semibold text-ink">On-Device · Offline</span>
+                </div>
+                <span class="text-[11px] text-muted font-medium">100% Local</span>
+              </div>
+
+              <!-- 3 Interactive Workflow Tabs -->
+              <div class="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-slate-100/80 border border-slate-200/60 mb-3.5">
+                <button onclick="switchPhoneTab('scan')" id="tab-btn-scan" class="phone-tab py-1.5 px-2 rounded-xl bg-white text-ink shadow-sm text-xs font-semibold transition-all">Scan</button>
+                <button onclick="switchPhoneTab('sign')" id="tab-btn-sign" class="phone-tab py-1.5 px-2 rounded-xl text-muted hover:text-ink text-xs font-medium transition-all">Sign &amp; Mark up</button>
+                <button onclick="switchPhoneTab('vault')" id="tab-btn-vault" class="phone-tab py-1.5 px-2 rounded-xl text-muted hover:text-ink text-xs font-medium transition-all">Private Vault</button>
+              </div>
+
+              <!-- TAB 1: SCAN PREVIEW -->
+              <div id="phone-panel-scan" class="space-y-3">
+                <div class="relative rounded-2xl bg-slate-900/5 border border-slate-200/80 p-4 h-[250px] flex flex-col items-center justify-center overflow-hidden">
+                  <div id="scan-doc-sheet" class="relative w-44 h-52 bg-white rounded-xl shadow-md border border-sky-400/80 p-3.5 transition-all duration-300 -rotate-3">
+                    <span class="scan-corner absolute -top-1.5 -left-1.5 w-3.5 h-3.5 border-t-2 border-l-2 border-sky-500 rounded-tl"></span>
+                    <span class="scan-corner absolute -top-1.5 -right-1.5 w-3.5 h-3.5 border-t-2 border-r-2 border-sky-500 rounded-tr"></span>
+                    <span class="scan-corner absolute -bottom-1.5 -left-1.5 w-3.5 h-3.5 border-b-2 border-l-2 border-sky-500 rounded-bl"></span>
+                    <span class="scan-corner absolute -bottom-1.5 -right-1.5 w-3.5 h-3.5 border-b-2 border-r-2 border-sky-500 rounded-br"></span>
+
+                    <div class="flex items-center justify-between mb-2">
+                      <span class="text-[9px] font-bold uppercase tracking-wider text-sky-600">Passport / MRZ</span>
+                      <span id="scan-badge" class="text-[9px] font-medium px-1.5 py-0.5 rounded bg-sky-50 text-sky-700">Edges Found</span>
+                    </div>
+                    <div class="space-y-1.5">
+                      <div class="h-2 w-24 bg-slate-200 rounded"></div>
+                      <div class="h-1.5 w-32 bg-slate-100 rounded"></div>
+                      <div class="h-1.5 w-28 bg-slate-100 rounded"></div>
+                      <div class="pt-2 border-t border-slate-100 mt-2">
+                        <div class="text-[8px] font-mono text-slate-400 leading-tight">
+                          P&lt;INDMEHTA&lt;&lt;AARAV&lt;&lt;&lt;&lt;&lt;&lt;<br>
+                          Z4829104&lt;8IND9408124M3201
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-between gap-2">
+                  <span id="scan-status-text" class="text-xs text-muted">Perspective tilted · Ready to flatten</span>
+                  <button onclick="toggleFlattenScan()" id="scan-action-btn" class="px-3.5 py-1.5 rounded-xl bg-ink text-white text-xs font-semibold hover:bg-slate-800 transition-colors">Flatten Page</button>
+                </div>
+              </div>
+
+              <!-- TAB 2: SIGN & MARK UP PREVIEW -->
+              <div id="phone-panel-sign" class="hidden space-y-3">
+                <div class="relative rounded-2xl bg-white border border-slate-200/80 p-4 h-[250px] flex flex-col justify-between overflow-hidden">
+                  <div>
+                    <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                      <span class="text-xs font-semibold text-ink">Lease_Agreement.pdf</span>
+                      <span class="text-[10px] text-muted">PDF Annotation</span>
+                    </div>
+                    <p class="mt-3 text-[11px] text-slate-600 leading-relaxed">
+                      The tenant agrees to a 12-month term commencing on the first day of next month.
+                      <span id="pdf-highlight-span" class="px-1 rounded transition-colors duration-200">Security deposit shall be returned within 14 days of inspection.</span>
+                    </p>
+                  </div>
+
+                  <div class="pt-2 border-t border-dashed border-slate-200 flex items-end justify-between">
+                    <div>
+                      <div class="text-[10px] text-muted mb-1">Authorized Signature</div>
+                      <div id="pdf-signature-mark" class="h-9 flex items-center transition-opacity duration-200 opacity-30">
+                        <svg class="w-28 h-8 text-ink" viewBox="0 0 140 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                          <path d="M10 28 C20 8, 28 32, 36 16 C42 6, 46 30, 56 22 C66 14, 78 26, 95 18 C108 12, 118 24, 130 20"/>
+                        </svg>
+                      </div>
+                    </div>
+                    <span id="sign-saved-pill" class="hidden text-[10px] font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Signed</span>
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-between gap-2">
+                  <button onclick="togglePdfHighlight()" id="highlight-btn" class="flex-1 py-1.5 px-3 rounded-xl glass-pill text-xs font-medium text-ink hover:bg-white transition-colors">Highlight Text</button>
+                  <button onclick="togglePdfSignature()" id="sign-btn" class="flex-1 py-1.5 px-3 rounded-xl bg-ink text-white text-xs font-semibold hover:bg-slate-800 transition-colors">Drop Signature</button>
+                </div>
+              </div>
+
+              <!-- TAB 3: PRIVATE VAULT PREVIEW -->
+              <div id="phone-panel-vault" class="hidden space-y-3">
+                <div class="relative rounded-2xl bg-white border border-slate-200/80 p-4 h-[250px] flex flex-col justify-between overflow-hidden">
+
+                  <!-- Biometric Lock Screen Overlay -->
+                  <div id="vault-biometric-lock" class="absolute inset-0 z-10 bg-white/95 backdrop-blur-md flex flex-col items-center justify-center p-5 text-center">
+                    <div class="w-11 h-11 rounded-2xl bg-slate-100 text-ink flex items-center justify-center mb-2.5">
+                      <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                      </svg>
+                    </div>
+                    <div class="text-xs font-semibold text-ink">Private Vault Locked</div>
+                    <p class="text-[11px] text-muted mt-1">AES-256-GCM · Key stays on your phone</p>
+                    <button onclick="unlockPhoneVault()" class="mt-3.5 px-4 py-2 rounded-xl bg-ink text-white text-xs font-semibold hover:bg-slate-800 transition-all">Unlock with Face / Touch ID</button>
+                  </div>
+
+                  <!-- Unlocked Vault Contents -->
+                  <div class="flex items-center justify-between pb-2 border-b border-slate-100">
+                    <span class="text-[11px] font-semibold text-emerald-700 flex items-center gap-1">
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                      AES-256 Unlocked
+                    </span>
+                    <button onclick="toggleEncryptedNames()" class="text-[10px] font-medium text-muted hover:text-ink underline">Toggle Name Masking</button>
+                  </div>
+
+                  <div id="vault-files-list" class="space-y-2 my-auto">
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between">
+                      <span class="vault-filename text-xs font-medium text-ink">Passport_Scan.pdf</span>
+                      <span class="text-[10px] text-muted">1.4 MB</span>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between">
+                      <span class="vault-filename text-xs font-medium text-ink">Medical_Record.pdf</span>
+                      <span class="text-[10px] text-muted">2.1 MB</span>
+                    </div>
+                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/70 flex items-center justify-between">
+                      <span class="vault-filename text-xs font-medium text-ink">Employment_Contract.pdf</span>
+                      <span class="text-[10px] text-muted">860 KB</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] text-muted">Auto-locks when you leave</span>
+                  <button onclick="lockPhoneVault()" class="px-3.5 py-1.5 rounded-xl glass-pill text-xs font-semibold text-ink hover:bg-white transition-colors">Lock Now</button>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 KEY METRICS STRIP -->
+        <div class="mt-14 sm:mt-16 grid grid-cols-2 md:grid-cols-4 gap-3.5 sm:gap-4">
+          <div class="glass-pill rounded-2xl p-4 sm:p-5 text-center">
+            <div class="text-2xl sm:text-3xl font-bold text-ink tracking-tight">0</div>
+            <div class="text-xs sm:text-sm text-muted mt-1">files uploaded, ever</div>
+          </div>
+          <div class="glass-pill rounded-2xl p-4 sm:p-5 text-center">
+            <div class="text-2xl sm:text-3xl font-bold text-ink tracking-tight">AES-256</div>
+            <div class="text-xs sm:text-sm text-muted mt-1">vault encryption</div>
+          </div>
+          <div class="glass-pill rounded-2xl p-4 sm:p-5 text-center">
+            <div class="text-2xl sm:text-3xl font-bold text-ink tracking-tight">9</div>
+            <div class="text-xs sm:text-sm text-muted mt-1">PDF tools in one app</div>
+          </div>
+          <div class="glass-pill rounded-2xl p-4 sm:p-5 text-center">
+            <div class="text-2xl sm:text-3xl font-bold text-ink tracking-tight">No</div>
+            <div class="text-xs sm:text-sm text-muted mt-1">account needed</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. FEATURES SECTION -->
+    <section id="features" class="py-20 px-4 sm:px-6 scroll-mt-20">
+      <div class="max-w-5xl mx-auto">
+        <div class="text-center max-w-2xl mx-auto mb-12 space-y-2.5">
+          <div class="text-xs font-semibold uppercase tracking-wider text-muted">Features</div>
+          <h2 class="text-3xl sm:text-4xl font-bold tracking-tight text-ink">Everything you need for your documents.</h2>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
+
+          <!-- Card 1 — Scan -->
+          <div class="glass-card rounded-3xl p-7 flex flex-col justify-between">
+            <div>
+              <div class="w-10 h-10 rounded-2xl bg-sky-50 text-sky-600 border border-sky-100 flex items-center justify-center mb-5">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/>
+                </svg>
+              </div>
+              <div class="text-xs font-semibold uppercase tracking-wider text-sky-700 mb-1">Scan</div>
+              <h3 class="text-xl font-bold text-ink mb-2.5">Point, shoot, done.</h3>
+              <p class="text-sm text-muted leading-relaxed mb-5">Page edges are found for you, and the photo is flattened into a clean, straight page.</p>
+              <ul class="space-y-3 text-xs sm:text-sm text-ink/90">
+                <li class="flex items-start gap-2.5">
+                  <svg class="w-4 h-4 text-sky-600 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                  <span>Import photos you already have and DocLock straightens them too</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                  <svg class="w-4 h-4 text-sky-600 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                  <span>Import photos you already have and Vaultdoc straightens them too</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                  <svg class="w-4 h-4 text-sky-600 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                  <span>Scan ID cards and passports front and back, with passport details read from the code line</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Card 2 — Sign and mark up -->
+          <div class="glass-card rounded-3xl p-7 flex flex-col justify-between">
+            <div>
+              <div class="w-10 h-10 rounded-2xl bg-violet-50 text-violet-600 border border-violet-100 flex items-center justify-center mb-5">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+                </svg>
+              </div>
+              <div class="text-xs font-semibold uppercase tracking-wider text-violet-700 mb-1">Sign and mark up</div>
+              <h3 class="text-xl font-bold text-ink mb-2.5">Sign in seconds.</h3>
+              <p class="text-sm text-muted leading-relaxed mb-5">Draw your signature or type your name in a handwriting style, then drop it anywhere on the page.</p>
+              <ul class="space-y-3 text-xs sm:text-sm text-ink/90">
+                <li class="flex items-start gap-2.5">
+                  <svg class="w-4 h-4 text-violet-600 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                  <span>Highlight, underline, strike through, and draw</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                  <svg class="w-4 h-4 text-violet-600 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                  <span>Add text notes right on the page</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                  <svg class="w-4 h-4 text-violet-600 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                  <span>Marks are saved as real PDF annotations, so other apps can still edit them</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- Card 3 — PDF tools -->
+          <div class="glass-card rounded-3xl p-7 flex flex-col justify-between">
+            <div>
+              <div class="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center mb-5">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>
+                </svg>
+              </div>
+              <div class="text-xs font-semibold uppercase tracking-wider text-emerald-700 mb-1">PDF tools</div>
+              <h3 class="text-xl font-bold text-ink mb-2.5">Every PDF tool in one place.</h3>
+              <p class="text-sm text-muted leading-relaxed mb-5">Everything you'd reach for a desktop app to do, done on your phone in a few taps.</p>
+
+              <div class="flex flex-wrap gap-2">
+                <span class="px-3 py-1.5 rounded-xl glass-pill text-xs font-medium text-ink hover:bg-white transition-colors cursor-default">Merge</span>
+                <span class="px-3 py-1.5 rounded-xl glass-pill text-xs font-medium text-ink hover:bg-white transition-colors cursor-default">Split</span>
+                <span class="px-3 py-1.5 rounded-xl glass-pill text-xs font-medium text-ink hover:bg-white transition-colors cursor-default">Organise pages</span>
+                <span class="px-3 py-1.5 rounded-xl glass-pill text-xs font-medium text-ink hover:bg-white transition-colors cursor-default">Compress</span>
+                <span class="px-3 py-1.5 rounded-xl glass-pill text-xs font-medium text-ink hover:bg-white transition-colors cursor-default">PDF ↔ images</span>
+                <span class="px-3 py-1.5 rounded-xl glass-pill text-xs font-medium text-ink hover:bg-white transition-colors cursor-default">Text recognition (OCR)</span>
+                <span class="px-3 py-1.5 rounded-xl glass-pill text-xs font-medium text-ink hover:bg-white transition-colors cursor-default">Password protect</span>
+                <span class="px-3 py-1.5 rounded-xl glass-pill text-xs font-medium text-ink hover:bg-white transition-colors cursor-default">Unlock</span>
+                <span class="px-3 py-1.5 rounded-xl glass-pill text-xs font-medium text-ink hover:bg-white transition-colors cursor-default">Annotate</span>
+                <span class="px-3 py-1.5 rounded-xl glass-pill text-xs font-medium text-ink hover:bg-white transition-colors cursor-default">Sign</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. PRIVATE VAULT SECTION -->
+    <section id="vault" class="py-20 px-4 sm:px-6 scroll-mt-20">
+      <div class="max-w-5xl mx-auto">
+        <div class="glass-card rounded-3xl p-8 sm:p-12">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+
+            <div class="lg:col-span-7 space-y-4">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full glass-pill text-xs font-semibold text-ink">Private vault</div>
+              <h2 class="text-3xl sm:text-4xl font-bold tracking-tight text-ink">A vault for what matters.</h2>
+              <p class="text-base text-muted leading-relaxed">Passports, contracts, medical records, bank papers. Move them into the vault and only you can open them.</p>
+
+              <ul class="pt-2 space-y-3 text-sm text-ink">
+                <li class="flex items-start gap-3">
+                  <svg class="w-4 h-4 text-emerald-600 shrink-0 mt-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                  <span>Encrypted with AES-256 using a key that never leaves your phone</span>
+                </li>
+                <li class="flex items-start gap-3">
+                  <svg class="w-4 h-4 text-emerald-600 shrink-0 mt-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                  <span>Opens only with your fingerprint, face, or screen lock</span>
+                </li>
+                <li class="flex items-start gap-3">
+                  <svg class="w-4 h-4 text-emerald-600 shrink-0 mt-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                  <span>Locks again the moment you leave</span>
+                </li>
+                <li class="flex items-start gap-3">
+                  <svg class="w-4 h-4 text-emerald-600 shrink-0 mt-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                  <span>Even file names are hidden</span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="lg:col-span-5">
+              <div class="rounded-2xl bg-white/80 border border-slate-200/80 p-5 space-y-3 shadow-sm">
+                <div class="flex items-center justify-between text-xs pb-2 border-b border-slate-100">
+                  <span class="font-semibold text-ink">Vault Storage</span>
+                  <span class="text-emerald-700 font-medium">AES-256-GCM</span>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50/90 border border-slate-200/60 flex items-center justify-between">
+                  <div class="flex items-center gap-2.5">
+                    <div class="w-7 h-7 rounded-lg bg-ink text-white flex items-center justify-center">
+                      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    </div>
+                    <div>
+                      <div class="text-xs font-semibold text-ink">••••••••••••.enc</div>
+                      <div class="text-[10px] text-muted">Hidden file name · Hardware key</div>
+                    </div>
+                  </div>
+                  <span class="text-[10px] font-semibold text-muted">Locked</span>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50/90 border border-slate-200/60 flex items-center justify-between">
+                  <div class="flex items-center gap-2.5">
+                    <div class="w-7 h-7 rounded-lg bg-ink text-white flex items-center justify-center">
+                      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    </div>
+                    <div>
+                      <div class="text-xs font-semibold text-ink">•••••••••.enc</div>
+                      <div class="text-[10px] text-muted">Hidden file name · Hardware key</div>
+                    </div>
+                  </div>
+                  <span class="text-[10px] font-semibold text-muted">Locked</span>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. PRIVACY BY DESIGN SECTION -->
+    <section id="privacy" class="py-20 px-4 sm:px-6 scroll-mt-20">
+      <div class="max-w-5xl mx-auto">
+        <div class="text-center max-w-2xl mx-auto mb-12 space-y-3">
+          <div class="text-xs font-semibold uppercase tracking-wider text-muted">Private by design</div>
+          <h2 class="text-3xl sm:text-4xl font-bold tracking-tight text-ink">Your documents never leave your phone.</h2>
+          <p class="text-sm sm:text-base text-muted">Every scan, edit, and conversion happens on your device. There's no server to send them to.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="glass-card rounded-3xl p-7">
+            <div class="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center mb-5">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
+            </div>
+            <h3 class="text-lg font-bold text-ink mb-2">No account, no cloud</h3>
+            <p class="text-sm text-muted leading-relaxed">No sign-up and no uploads. DocLock doesn't collect your data, so there's nothing to leak.</p>
+          </div>
+
+          <div class="glass-card rounded-3xl p-7">
+            <div class="w-10 h-10 rounded-2xl bg-sky-50 text-sky-600 border border-sky-100 flex items-center justify-center mb-5">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
+            <h3 class="text-lg font-bold text-ink mb-2">App lock</h3>
+            <p class="text-sm text-muted leading-relaxed">Lock the whole app with your fingerprint or face, and hide its contents in the app switcher.</p>
+          </div>
+
+          <div class="glass-card rounded-3xl p-7">
+            <div class="w-10 h-10 rounded-2xl bg-violet-50 text-violet-600 border border-violet-100 flex items-center justify-center mb-5">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </div>
+            <h3 class="text-lg font-bold text-ink mb-2">Out of backups</h3>
+            <p class="text-sm text-muted leading-relaxed">Documents are kept out of cloud backups by default, and vault files and keys are never backed up.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. PRICING SECTION -->
+    <section id="pricing" class="py-20 px-4 sm:px-6 scroll-mt-20">
+      <div class="max-w-4xl mx-auto">
+        <div class="text-center max-w-xl mx-auto mb-12 space-y-3">
+          <div class="text-xs font-semibold uppercase tracking-wider text-muted">Pricing</div>
+          <h2 class="text-3xl sm:text-4xl font-bold tracking-tight text-ink">Free to start. Premium when you need it.</h2>
+          <p class="text-sm sm:text-base text-muted">Try every Premium feature free for 30 days. No payment needed.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+
+          <!-- Plan 1: Free -->
+          <div class="glass-card rounded-3xl p-8 flex flex-col justify-between">
+            <div>
+              <div class="text-sm font-semibold text-muted">Free</div>
+              <div class="mt-3 flex items-baseline gap-1">
+                <span class="text-4xl font-bold text-ink">$0</span>
+              </div>
+
+              <ul class="mt-7 space-y-3.5 text-sm text-ink">
+                <li class="flex items-start gap-2.5">
+                  <svg class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                  <span>Scan, sign, and annotate</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                  <svg class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                  <span>Merge, split, organise, compress, convert</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                  <svg class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                  <span>Up to 25 pages and 25 MB per file</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                  <svg class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                  <span>Up to 5 files per operation</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                  <svg class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                  <span>Private vault for 3 files</span>
+                </li>
+              </ul>
+            </div>
+
+            <button onclick="openDownloadModal('Download DocLock Free')" class="mt-8 w-full py-3 rounded-xl glass-pill hover:bg-white text-ink text-sm font-semibold transition-all">Get the app</button>
+          </div>
+
+          <!-- Plan 2: Premium -->
+          <div class="glass-card rounded-3xl p-8 border-2 border-ink/15 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-semibold text-ink">Premium</span>
+                <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-ink text-white">30 days free</span>
+              </div>
+
+              <div class="mt-4">
+                <div class="flex items-baseline gap-1.5">
+                  <span id="premium-price-main" class="text-4xl font-bold text-ink">$29.99</span>
+                  <span id="premium-price-period" class="text-sm text-muted">per year</span>
+                </div>
+
+                <div class="mt-3 grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-slate-100/80 border border-slate-200/70">
+                  <button onclick="selectPlan('monthly')" id="plan-btn-monthly" class="plan-btn py-1.5 px-2 rounded-lg text-[11px] font-medium text-muted hover:text-ink transition-all">$5.99 / mo</button>
+                  <button onclick="selectPlan('yearly')" id="plan-btn-yearly" class="plan-btn py-1.5 px-2 rounded-lg bg-white text-ink shadow-sm text-[11px] font-semibold transition-all">$29.99 / yr</button>
+                  <button onclick="selectPlan('lifetime')" id="plan-btn-lifetime" class="plan-btn py-1.5 px-2 rounded-lg text-[11px] font-medium text-muted hover:text-ink transition-all">$79.99 once</button>
+                </div>
+                <p class="mt-2 text-[11px] text-muted">$5.99 per month · $29.99 per year · $79.99 one time</p>
+              </div>
+
+              <ul class="mt-6 space-y-3 text-sm text-ink">
+                <li class="flex items-start gap-2.5">
+                  <svg class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                  <span>No ads</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                  <svg class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                  <span>Text recognition (OCR)</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                  <svg class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                  <span>Password protection</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                  <svg class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                  <span>Batch tools, up to 100 files at once</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                  <svg class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                  <span>Up to 500 pages and 250 MB per file</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                  <svg class="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+                  <span>Unlimited private vault</span>
+                </li>
+              </ul>
+            </div>
+
+            <button onclick="openDownloadModal('Try Premium Free for 30 Days')" class="mt-8 w-full py-3 rounded-xl bg-ink text-white hover:bg-slate-800 text-sm font-semibold transition-all shadow-md shadow-slate-900/10">Try 30 days free</button>
+          </div>
+
+        </div>
+
+        <p class="mt-6 text-center text-xs text-muted max-w-2xl mx-auto leading-relaxed">
+          Prices in US dollars and may vary by country. Subscriptions renew automatically until cancelled in Google Play or the App Store. See the <a href="#footer" class="underline hover:text-ink">Terms</a>.
+        </p>
+      </div>
+    </section>
+
+    <!-- 7. FAQ SECTION -->
+    <section id="faq" class="py-20 px-4 sm:px-6 scroll-mt-20">
+      <div class="max-w-3xl mx-auto">
+        <div class="text-center mb-12 space-y-2.5">
+          <div class="text-xs font-semibold uppercase tracking-wider text-muted">FAQ</div>
+          <h2 class="text-3xl sm:text-4xl font-bold tracking-tight text-ink">Questions, answered.</h2>
+        </div>
+
+        <div class="space-y-3" id="faq-accordion">
+          <div class="glass-card rounded-2xl overflow-hidden">
+            <button onclick="toggleFaq(0)" class="w-full px-6 py-4 text-left flex items-center justify-between gap-4">
+              <span class="text-sm sm:text-base font-semibold text-ink">Are my documents uploaded anywhere?</span>
+              <span id="faq-icon-0" class="text-muted text-lg font-medium shrink-0 transition-transform duration-200">+</span>
+            </button>
+            <div id="faq-body-0" class="hidden px-6 pb-5 text-sm text-muted leading-relaxed">No. Every scan, edit, and conversion runs on your phone, including text recognition. DocLock has no servers that receive your files.</div>
+          </div>
+
+          <div class="glass-card rounded-2xl overflow-hidden">
+            <button onclick="toggleFaq(1)" class="w-full px-6 py-4 text-left flex items-center justify-between gap-4">
+              <span class="text-sm sm:text-base font-semibold text-ink">Do I need an account?</span>
+              <span id="faq-icon-1" class="text-muted text-lg font-medium shrink-0 transition-transform duration-200">+</span>
+            </button>
+            <div id="faq-body-1" class="hidden px-6 pb-5 text-sm text-muted leading-relaxed">No. Install the app and start scanning. There's nothing to sign up for.</div>
+          </div>
+
+          <div class="glass-card rounded-2xl overflow-hidden">
+            <button onclick="toggleFaq(2)" class="w-full px-6 py-4 text-left flex items-center justify-between gap-4">
+              <span class="text-sm sm:text-base font-semibold text-ink">How secure is the private vault?</span>
+              <span id="faq-icon-2" class="text-muted text-lg font-medium shrink-0 transition-transform duration-200">+</span>
+            </button>
+            <div id="faq-body-2" class="hidden px-6 pb-5 text-sm text-muted leading-relaxed">Vault files are encrypted with AES-256-GCM. The key is kept in your phone's secure storage and is never backed up, and the vault opens only with your fingerprint, face, or screen lock. File names are encrypted too.</div>
+          </div>
+
+          <div class="glass-card rounded-2xl overflow-hidden">
+            <button onclick="toggleFaq(3)" class="w-full px-6 py-4 text-left flex items-center justify-between gap-4">
+              <span class="text-sm sm:text-base font-semibold text-ink">What happens if I lose my phone?</span>
+              <span id="faq-icon-3" class="text-muted text-lg font-medium shrink-0 transition-transform duration-200">+</span>
+            </button>
+            <div id="faq-body-3" class="hidden px-6 pb-5 text-sm text-muted leading-relaxed">Because the vault key never leaves your device, nobody can recover the vault on another phone, including us. Keep copies of anything important outside the vault.</div>
+          </div>
+
+          <div class="glass-card rounded-2xl overflow-hidden">
+            <button onclick="toggleFaq(4)" class="w-full px-6 py-4 text-left flex items-center justify-between gap-4">
+              <span class="text-sm sm:text-base font-semibold text-ink">Does the free trial cost anything?</span>
+              <span id="faq-icon-4" class="text-muted text-lg font-medium shrink-0 transition-transform duration-200">+</span>
+            </button>
+            <div id="faq-body-4" class="hidden px-6 pb-5 text-sm text-muted leading-relaxed">No. New installs get every Premium feature free for 30 days with no payment details. When it ends, you go back to the free version unless you choose to upgrade.</div>
+          </div>
+
+          <div class="glass-card rounded-2xl overflow-hidden">
+            <button onclick="toggleFaq(5)" class="w-full px-6 py-4 text-left flex items-center justify-between gap-4">
+              <span class="text-sm sm:text-base font-semibold text-ink">Can I convert PDFs to Word?</span>
+              <span id="faq-icon-5" class="text-muted text-lg font-medium shrink-0 transition-transform duration-200">+</span>
+            </button>
+            <div id="faq-body-5" class="hidden px-6 pb-5 text-sm text-muted leading-relaxed">Not today. Good Word conversion needs a server, and DocLock keeps everything on your device. You can turn PDFs into images, or use text recognition to copy their text.</div>
+          </div>
+
+          <div class="glass-card rounded-2xl overflow-hidden">
+            <button onclick="toggleFaq(6)" class="w-full px-6 py-4 text-left flex items-center justify-between gap-4">
+              <span class="text-sm sm:text-base font-semibold text-ink">How do I cancel or restore Premium?</span>
+              <span id="faq-icon-6" class="text-muted text-lg font-medium shrink-0 transition-transform duration-200">+</span>
+            </button>
+            <div id="faq-body-6" class="hidden px-6 pb-5 text-sm text-muted leading-relaxed">Manage or cancel a subscription in your Google Play or App Store account settings. On a new phone, tap "Restore purchases" in DocLock's Settings.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. FINAL CTA SECTION -->
+    <section class="py-16 px-4 sm:px-6">
+      <div class="max-w-4xl mx-auto">
+        <div class="glass-card rounded-3xl p-10 sm:p-14 text-center space-y-6">
+          <h2 class="text-3xl sm:text-4xl font-bold tracking-tight text-ink">Your documents, on your terms.</h2>
+          <p class="text-base text-muted">Free to download for Android and iPhone.</p>
+
+          <div class="pt-1 flex flex-wrap items-center justify-center gap-3.5">
+            <button onclick="openDownloadModal('Get it on Google Play')" class="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-xl bg-ink text-white text-sm font-medium hover:bg-slate-800 transition-all shadow-md shadow-slate-900/10">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M3.609 1.814L13.792 12 3.61 22.186a.996.996 0 0 1-.61-.92V2.734a1 1 0 0 1 .609-.92zm10.89 10.893l2.302 2.302-10.937 6.333 8.635-8.635zm3.199-3.198l2.807 1.626a1 1 0 0 1 0 1.73l-2.808 1.626L15.206 12l2.492-2.491zM5.864 2.658L16.802 8.99l-2.303 2.303-8.635-8.635z"/>
+              </svg>
+              Get it on Google Play
+            </button>
+
+            <button onclick="openDownloadModal('Download on the App Store')" class="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-xl glass-pill text-ink text-sm font-medium hover:bg-white transition-all">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.32c.67-.81 1.12-1.94 1-3.07-.96.04-2.13.64-2.82 1.45-.61.7-.14 1.85-1.02 2.96 1.07.08 2.17-.53 2.84-1.34z"/>
+              </svg>
+              Download on the App Store
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer id="footer" class="py-12 px-4 sm:px-6 border-t border-slate-200/60 mt-8">
+    <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-muted">
+      <div class="flex items-center gap-2.5">
+        <div class="w-6 h-6 rounded-lg bg-ink text-white flex items-center justify-center">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+        </div>
+        <span class="font-semibold text-ink">DocLock</span>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-center gap-6 text-xs sm:text-sm">
+        <a href="#privacy" class="hover:text-ink transition-colors">Privacy Policy</a>
+        <a href="#pricing" class="hover:text-ink transition-colors">Terms and Conditions</a>
+        <button onclick="openDownloadModal('Contact DocLock')" class="hover:text-ink transition-colors">Contact</button>
+      </div>
+
+      <div class="text-xs text-muted">© 2026 DocLock</div>
+    </div>
+  </footer>
+
+  <!-- GLASSMORPHIC DOWNLOAD / CONTACT MODAL -->
+  <div id="download-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/25 backdrop-blur-sm p-4">
+    <div class="glass-card bg-white/95 rounded-3xl max-w-md w-full p-7 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <h3 id="modal-heading" class="text-xl font-bold text-ink">Get DocLock</h3>
+        <button onclick="closeDownloadModal()" class="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center text-muted hover:text-ink transition-colors">✕</button>
+      </div>
+
+      <p class="text-sm text-muted leading-relaxed mb-5">Free to download for Android and iPhone. Every new install includes 30 days of Premium free with no sign-up or payment details required.</p>
+
+      <div class="space-y-3">
+        <a href="#features" onclick="closeDownloadModal()" class="w-full py-3 px-4 rounded-xl bg-ink text-white text-sm font-medium flex items-center justify-center gap-2.5 hover:bg-slate-800 transition-colors">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M3.609 1.814L13.792 12 3.61 22.186a.996.996 0 0 1-.61-.92V2.734a1 1 0 0 1 .609-.92zm10.89 10.893l2.302 2.302-10.937 6.333 8.635-8.635zm3.199-3.198l2.807 1.626a1 1 0 0 1 0 1.73l-2.808 1.626L15.206 12l2.492-2.491zM5.864 2.658L16.802 8.99l-2.303 2.303-8.635-8.635z"/>
+          </svg>
+          Get it on Google Play
+        </a>
+
+        <a href="#features" onclick="closeDownloadModal()" class="w-full py-3 px-4 rounded-xl glass-pill text-ink text-sm font-medium flex items-center justify-center gap-2.5 hover:bg-white transition-colors">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.32c.67-.81 1.12-1.94 1-3.07-.96.04-2.13.64-2.82 1.45-.61.7-.14 1.85-1.02 2.96 1.07.08 2.17-.53 2.84-1.34z"/>
+          </svg>
+          Download on the App Store
+        </a>
+      </div>
+
+      <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-muted">
+        <span>No account · No cloud uploads</span>
+        <span>support@doclock.app</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Mobile Mockup Interactive Tabs
+    function switchPhoneTab(tab) {
+      ['scan', 'sign', 'vault'].forEach(t => {
+        const panel = document.getElementById('phone-panel-' + t);
+        const btn = document.getElementById('tab-btn-' + t);
+        if (t === tab) {
+          panel.classList.remove('hidden');
+          btn.classList.add('bg-white', 'text-ink', 'shadow-sm', 'font-semibold');
+          btn.classList.remove('text-muted', 'font-medium');
+        } else {
+          panel.classList.add('hidden');
+          btn.classList.remove('bg-white', 'text-ink', 'shadow-sm', 'font-semibold');
+          btn.classList.add('text-muted', 'font-medium');
+        }
+      });
+    }
+
+    // Tab 1: Flatten Document Simulation
+    let scanFlattened = false;
+    function toggleFlattenScan() {
+      scanFlattened = !scanFlattened;
+      const sheet = document.getElementById('scan-doc-sheet');
+      const badge = document.getElementById('scan-badge');
+      const status = document.getElementById('scan-status-text');
+      const btn = document.getElementById('scan-action-btn');
+
+      if (scanFlattened) {
+        sheet.classList.remove('-rotate-3');
+        sheet.classList.add('rotate-0', 'scale-105', 'border-emerald-400');
+        badge.textContent = 'Flattened PDF';
+        badge.className = 'text-[9px] font-medium px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700';
+        status.textContent = 'Straightened & MRZ read on device';
+        btn.textContent = 'Reset Scan';
+      } else {
+        sheet.classList.add('-rotate-3');
+        sheet.classList.remove('rotate-0', 'scale-105', 'border-emerald-400');
+        badge.textContent = 'Edges Found';
+        badge.className = 'text-[9px] font-medium px-1.5 py-0.5 rounded bg-sky-50 text-sky-700';
+        status.textContent = 'Perspective tilted · Ready to flatten';
+        btn.textContent = 'Flatten Page';
+      }
+    }
+
+    // Tab 2: Sign & Highlight Simulation
+    let pdfHighlighted = false;
+    let pdfSigned = false;
+
+    function togglePdfHighlight() {
+      pdfHighlighted = !pdfHighlighted;
+      const span = document.getElementById('pdf-highlight-span');
+      const btn = document.getElementById('highlight-btn');
+      if (pdfHighlighted) {
+        span.classList.add('bg-amber-200/80', 'text-ink');
+        btn.textContent = 'Remove Highlight';
+      } else {
+        span.classList.remove('bg-amber-200/80', 'text-ink');
+        btn.textContent = 'Highlight Text';
+      }
+    }
+
+    function togglePdfSignature() {
+      pdfSigned = !pdfSigned;
+      const sig = document.getElementById('pdf-signature-mark');
+      const pill = document.getElementById('sign-saved-pill');
+      const btn = document.getElementById('sign-btn');
+      if (pdfSigned) {
+        sig.classList.remove('opacity-30');
+        sig.classList.add('opacity-100');
+        pill.classList.remove('hidden');
+        btn.textContent = 'Clear Signature';
+      } else {
+        sig.classList.add('opacity-30');
+        sig.classList.remove('opacity-100');
+        pill.classList.add('hidden');
+        btn.textContent = 'Drop Signature';
+      }
+    }
+
+    // Tab 3: Biometric Private Vault Simulation
+    let namesMasked = false;
+    const realNames = ['Passport_Scan.pdf', 'Medical_Record.pdf', 'Employment_Contract.pdf'];
+    const maskedNames = ['9f8a2c1e••••.enc', '4b7d10e9••••.enc', 'c31e88a2••••.enc'];
+
+    function unlockPhoneVault() {
+      document.getElementById('vault-biometric-lock').classList.add('hidden');
+    }
+
+    function lockPhoneVault() {
+      document.getElementById('vault-biometric-lock').classList.remove('hidden');
+    }
+
+    function toggleEncryptedNames() {
+      namesMasked = !namesMasked;
+      const nodes = document.querySelectorAll('.vault-filename');
+      nodes.forEach((el, idx) => {
+        el.textContent = namesMasked ? maskedNames[idx] : realNames[idx];
+      });
+    }
+
+    // Pricing Switcher
+    const plans = {
+      monthly: { price: '$5.99', period: 'per month' },
+      yearly: { price: '$29.99', period: 'per year' },
+      lifetime: { price: '$79.99', period: 'one time' }
+    };
+
+    function selectPlan(key) {
+      document.getElementById('premium-price-main').textContent = plans[key].price;
+      document.getElementById('premium-price-period').textContent = plans[key].period;
+
+      ['monthly', 'yearly', 'lifetime'].forEach(p => {
+        const btn = document.getElementById('plan-btn-' + p);
+        if (p === key) {
+          btn.classList.add('bg-white', 'text-ink', 'shadow-sm', 'font-semibold');
+          btn.classList.remove('text-muted', 'font-medium');
+        } else {
+          btn.classList.remove('bg-white', 'text-ink', 'shadow-sm', 'font-semibold');
+          btn.classList.add('text-muted', 'font-medium');
+        }
+      });
+    }
+
+    // FAQ Accordion
+    function toggleFaq(index) {
+      const body = document.getElementById('faq-body-' + index);
+      const icon = document.getElementById('faq-icon-' + index);
+      const isHidden = body.classList.contains('hidden');
+
+      if (isHidden) {
+        body.classList.remove('hidden');
+        icon.textContent = '−';
+      } else {
+        body.classList.add('hidden');
+        icon.textContent = '+';
+      }
+    }
+
+    // Modal Controls
+    function openDownloadModal(title) {
+      document.getElementById('modal-heading').textContent = title;
+      const modal = document.getElementById('download-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeDownloadModal() {
+      const modal = document.getElementById('download-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+  </script>
+</body>
+</html>
